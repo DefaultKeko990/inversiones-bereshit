@@ -1,21 +1,21 @@
 // Centraliza las URLs de imágenes y logo alojados en tu servidor o CDN.
 // Cuando subas tus fotos reales al servidor, solo reemplazas estos enlaces aquí.
 export const MEDIA_ASSETS = {
-  logo: "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/logo.png",
+  logo: "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/logo.png",
   heroGenerator:
-    "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/hero-generadores.jpg",
+    "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/generador.jpg",
   services: {
     generators:
-      "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/generadores-electricos.jpg",
+      "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/planta-electrica.jpg",
     forklifts:
-      "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/montacargas.jpg",
+      "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/montacargas.jpg",
     hydraulics:
-      "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/sistemas-hidraulicos.jpg",
+      "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/cilindros-hidraulicos.jpg",
     pneumaticsHydrostatics:
       "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/neumatica-hidrostatica.jpg",
     electricalEcu:
-      "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/electricidad-ecu.jpg",
+      "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/AutomaticTransferSwitch.jpg",
     hardChromeParts:
-      "https://TU-SERVIDOR-O-CDN.com/inversiones-bereshit/cromo-duro-repuestos.jpg",
+      "https://vrbjbndgoqvxlnauqtla.supabase.co/storage/v1/object/public/media/cromo-duro.jpg",
   },
 } as const;
