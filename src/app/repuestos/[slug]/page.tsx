@@ -9,27 +9,19 @@ import {
   Building2,
   Tag,
 } from "lucide-react";
-import {
-  INITIAL_PARTS_CATALOG,
-  formatPriceUsd,
-  getPartBySlug,
-} from "@/lib/parts";
+import { fetchLivePartBySlug, formatPriceUsd } from "@/lib/parts";
+
+export const dynamic = "force-dynamic";
 
 interface PartDetailPageProps {
   params: Promise<{ slug: string }>;
-}
-
-export async function generateStaticParams() {
-  return INITIAL_PARTS_CATALOG.map((part) => ({
-    slug: part.slug,
-  }));
 }
 
 export async function generateMetadata({
   params,
 }: PartDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const part = getPartBySlug(slug);
+  const part = await fetchLivePartBySlug(slug);
 
   if (!part) {
     return {
@@ -45,16 +37,17 @@ export async function generateMetadata({
 
 export default async function PartDetailPage({ params }: PartDetailPageProps) {
   const { slug } = await params;
-  const part = getPartBySlug(slug);
+  const part = await fetchLivePartBySlug(slug);
 
   if (!part) {
     notFound();
   }
 
+  const primaryImage = part.images[0] || "/images/placeholder-part.jpg";
+
   return (
     <div className="min-h-screen bg-[#0F1115] text-zinc-100">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Ruta de navegación */}
         <div className="mb-8">
           <Link
             href="/repuestos"
@@ -65,13 +58,11 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
           </Link>
         </div>
 
-        {/* Bloque principal: Galería + Compra/Ficha */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Fotos */}
           <div className="space-y-4 lg:col-span-6">
             <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-[#181B20]">
               <img
-                src={part.images[0]}
+                src={primaryImage}
                 alt={part.name}
                 className="h-80 w-full object-cover sm:h-[420px]"
               />
@@ -95,7 +86,6 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
             )}
           </div>
 
-          {/* Información comercial y técnica */}
           <div className="space-y-6 lg:col-span-6">
             <div className="rounded-2xl border border-zinc-800 bg-[#181B20] p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -169,40 +159,42 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
               </div>
             </div>
 
-            {/* Dimensiones y especificaciones */}
-            <div className="rounded-2xl border border-zinc-800 bg-[#181B20] p-6">
-              <h2 className="text-base font-extrabold text-white">
-                Dimensiones y Especificaciones
-              </h2>
-              <dl className="mt-4 divide-y divide-zinc-800 text-sm">
-                {part.dimensions.map((dim) => (
-                  <div
-                    key={dim.label}
-                    className="flex items-center justify-between gap-4 py-2.5"
-                  >
-                    <dt className="text-zinc-400">{dim.label}</dt>
-                    <dd className="text-right font-semibold text-zinc-100">
-                      {dim.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+            {part.dimensions.length > 0 && (
+              <div className="rounded-2xl border border-zinc-800 bg-[#181B20] p-6">
+                <h2 className="text-base font-extrabold text-white">
+                  Dimensiones y Especificaciones
+                </h2>
+                <dl className="mt-4 divide-y divide-zinc-800 text-sm">
+                  {part.dimensions.map((dim) => (
+                    <div
+                      key={dim.label}
+                      className="flex items-center justify-between gap-4 py-2.5"
+                    >
+                      <dt className="text-zinc-400">{dim.label}</dt>
+                      <dd className="text-right font-semibold text-zinc-100">
+                        {dim.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
 
-            {/* Compatibilidad */}
-            <div className="rounded-2xl border border-zinc-800 bg-[#181B20] p-6">
-              <h2 className="text-base font-extrabold text-white">
-                Compatibilidad y Aplicaciones
-              </h2>
-              <ul className="mt-3 space-y-2 text-sm text-zinc-300">
-                {part.compatibility.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B800]" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {part.compatibility.length > 0 && (
+              <div className="rounded-2xl border border-zinc-800 bg-[#181B20] p-6">
+                <h2 className="text-base font-extrabold text-white">
+                  Compatibilidad y Aplicaciones
+                </h2>
+                <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+                  {part.compatibility.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B800]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       </div>

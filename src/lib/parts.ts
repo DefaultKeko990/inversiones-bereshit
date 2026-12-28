@@ -155,3 +155,40 @@ export function formatPriceUsd(price: number): string {
 export function getPartBySlug(slug: string): PartItem | undefined {
   return INITIAL_PARTS_CATALOG.find((part) => part.slug === slug);
 }
+
+import { supabase, rowToPartItem, type PartRow } from "@/lib/supabase";
+
+export async function fetchLiveParts(): Promise<PartItem[]> {
+  const { data, error } = await supabase
+    .from("parts")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error leyendo repuestos desde Supabase:", error.message);
+    return INITIAL_PARTS_CATALOG;
+  }
+
+  return (data as PartRow[]).map(rowToPartItem);
+}
+
+export async function fetchLivePartBySlug(
+  slug: string,
+): Promise<PartItem | undefined> {
+  const { data, error } = await supabase
+    .from("parts")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Error leyendo repuesto por slug:", error.message);
+    return getPartBySlug(slug);
+  }
+
+  if (!data) {
+    return undefined;
+  }
+
+  return rowToPartItem(data as PartRow);
+}
