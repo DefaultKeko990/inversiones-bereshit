@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Plus,
@@ -11,6 +12,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   AlertCircle,
+  LogOut,
 } from "lucide-react";
 import {
   supabase,
@@ -48,6 +50,9 @@ const AVAILABILITY_OPTIONS: PartItem["availability"][] = [
 ];
 
 export default function AdminRepuestosPage() {
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
+
   const [parts, setParts] = useState<PartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busySlug, setBusySlug] = useState<string | null>(null);
@@ -57,7 +62,6 @@ export default function AdminRepuestosPage() {
     text: string;
   } | null>(null);
 
-  // Estado del formulario para nuevo repuesto
   const [showNewForm, setShowNewForm] = useState(false);
   const [newSku, setNewSku] = useState("");
   const [newName, setNewName] = useState("");
@@ -95,8 +99,20 @@ export default function AdminRepuestosPage() {
   }
 
   useEffect(() => {
-    fetchParts();
-  }, []);
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) {
+        router.replace("/admin/login");
+        return;
+      }
+      setAuthChecked(true);
+      fetchParts();
+    });
+  }, [router]);
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.replace("/admin/login");
+  }
 
   async function handleSeedInitialParts() {
     setSeeding(true);
@@ -261,380 +277,395 @@ export default function AdminRepuestosPage() {
   return (
     <div className="min-h-screen bg-[#0F1115] text-zinc-100">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Encabezado */}
-        <div className="flex flex-col gap-4 border-b border-zinc-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Link
-              href="/repuestos"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-400 transition hover:text-[#F5B800]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Ver catálogo público</span>
-            </Link>
-            <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">
-              Panel de Administración · Repuestos
-            </h1>
-            <p className="mt-1 text-sm text-zinc-400">
-              Edita precios en USD, stock y disponibilidad conectados en vivo a
-              Supabase.
-            </p>
+        {!authChecked ? (
+          <div className="flex min-h-[60vh] items-center justify-center text-sm text-zinc-400">
+            Verificando sesión de administrador...
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={fetchParts}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-[#181B20] px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-[#F5B800]"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-              />
-              <span>Recargar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSeedInitialParts}
-              disabled={seeding}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#F5B800]/50 bg-[#F5B800]/10 px-3.5 py-2 text-xs font-bold text-[#F5B800] transition hover:bg-[#F5B800]/20"
-            >
-              <Database className="h-3.5 w-3.5" />
-              <span>
-                {seeding ? "Cargando..." : "Cargar 4 repuestos iniciales"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNewForm((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#F5B800] px-4 py-2 text-xs font-black text-black transition hover:bg-[#ffca28]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Nuevo repuesto</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Alertas */}
-        {message && (
-          <div
-            className={`mt-6 flex items-center gap-2.5 rounded-lg border px-4 py-3 text-sm font-medium ${
-              message.type === "ok"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                : "border-red-500/40 bg-red-500/10 text-red-300"
-            }`}
-          >
-            {message.type === "ok" ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            )}
-            <span>{message.text}</span>
-          </div>
-        )}
-
-        {/* Formulario para agregar nuevo repuesto */}
-        {showNewForm && (
-          <form
-            onSubmit={handleCreatePart}
-            className="mt-6 rounded-2xl border border-[#F5B800]/40 bg-[#181B20] p-6"
-          >
-            <h2 className="text-base font-extrabold text-white">
-              Agregar nuevo repuesto
-            </h2>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        ) : (
+          <>
+            <div className="flex flex-col gap-4 border-b border-zinc-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  SKU *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newSku}
-                  onChange={(e) => setNewSku(e.target.value)}
-                  placeholder="BER-GEN-05"
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Nombre del repuesto *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Filtro de combustible separador de agua"
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Marca
-                </label>
-                <select
-                  value={newBrand}
-                  onChange={(e) =>
-                    setNewBrand(e.target.value as PartItem["brand"])
-                  }
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                <Link
+                  href="/repuestos"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-400 transition hover:text-[#F5B800]"
                 >
-                  {BRANDS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Ver catálogo público</span>
+                </Link>
+                <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">
+                  Panel de Administración · Repuestos
+                </h1>
+                <p className="mt-1 text-sm text-zinc-400">
+                  Edita precios en USD, stock y disponibilidad conectados en
+                  vivo a Supabase.
+                </p>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Categoría
-                </label>
-                <select
-                  value={newCategory}
-                  onChange={(e) =>
-                    setNewCategory(e.target.value as PartItem["category"])
-                  }
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={fetchParts}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-[#181B20] px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-[#F5B800]"
                 >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                  />
+                  <span>Recargar</span>
+                </button>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Precio (USD)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Stock
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={newStock}
-                  onChange={(e) => setNewStock(e.target.value)}
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Disponibilidad
-                </label>
-                <select
-                  value={newAvailability}
-                  onChange={(e) =>
-                    setNewAvailability(
-                      e.target.value as PartItem["availability"],
-                    )
-                  }
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                <button
+                  type="button"
+                  onClick={handleSeedInitialParts}
+                  disabled={seeding}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#F5B800]/50 bg-[#F5B800]/10 px-3.5 py-2 text-xs font-bold text-[#F5B800] transition hover:bg-[#F5B800]/20"
                 >
-                  {AVAILABILITY_OPTIONS.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <Database className="h-3.5 w-3.5" />
+                  <span>
+                    {seeding ? "Cargando..." : "Cargar 4 repuestos iniciales"}
+                  </span>
+                </button>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  Descripción corta
-                </label>
-                <input
-                  type="text"
-                  value={newShortDesc}
-                  onChange={(e) => setNewShortDesc(e.target.value)}
-                  placeholder="Resumen técnico breve..."
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                />
-              </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNewForm((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#F5B800] px-4 py-2 text-xs font-black text-black transition hover:bg-[#ffca28]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Nuevo repuesto</span>
+                </button>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-zinc-400">
-                  URL de imagen (opcional)
-                </label>
-                <input
-                  type="url"
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                />
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-[#181B20] px-3.5 py-2 text-xs font-bold text-zinc-300 transition hover:border-red-500/60 hover:text-red-400"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Cerrar sesión</span>
+                </button>
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowNewForm(false)}
-                className="rounded-md border border-zinc-700 px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-zinc-800"
+            {message && (
+              <div
+                className={`mt-6 flex items-center gap-2.5 rounded-lg border px-4 py-3 text-sm font-medium ${
+                  message.type === "ok"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-red-500/40 bg-red-500/10 text-red-300"
+                }`}
               >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={busySlug === "new"}
-                className="rounded-md bg-[#F5B800] px-5 py-2 text-xs font-black text-black hover:bg-[#ffca28]"
-              >
-                {busySlug === "new" ? "Guardando..." : "Guardar en Supabase"}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Tabla de inventario */}
-        <div className="mt-8 overflow-hidden rounded-2xl border border-zinc-800 bg-[#181B20]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-zinc-800 bg-[#14171D] text-xs font-bold tracking-wider text-zinc-400 uppercase">
-                <tr>
-                  <th className="px-4 py-3.5">SKU / Repuesto</th>
-                  <th className="px-4 py-3.5">Marca</th>
-                  <th className="px-4 py-3.5">Precio (USD)</th>
-                  <th className="px-4 py-3.5">Stock</th>
-                  <th className="px-4 py-3.5">Estado</th>
-                  <th className="px-4 py-3.5 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800">
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-4 py-10 text-center text-zinc-400"
-                    >
-                      Cargando inventario desde Supabase...
-                    </td>
-                  </tr>
-                ) : parts.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-4 py-10 text-center text-zinc-400"
-                    >
-                      Tu tabla en Supabase está vacía. Haz clic en{" "}
-                      <strong className="text-[#F5B800]">
-                        “Cargar 4 repuestos iniciales”
-                      </strong>{" "}
-                      arriba para poblarla al instante.
-                    </td>
-                  </tr>
+                {message.type === "ok" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
                 ) : (
-                  parts.map((part) => (
-                    <tr key={part.slug} className="hover:bg-[#1E222A]/60">
-                      <td className="px-4 py-3.5">
-                        <span className="block font-mono text-xs text-[#F5B800]">
-                          {part.sku}
-                        </span>
-                        <span className="font-bold text-white">
-                          {part.name}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-zinc-300">
-                        {part.brand}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={part.priceUsd}
-                          onChange={(e) =>
-                            updateLocalField(
-                              part.slug,
-                              "priceUsd",
-                              Number(e.target.value),
-                            )
-                          }
-                          className="w-28 rounded border border-zinc-700 bg-[#0F1115] px-2.5 py-1.5 text-sm font-bold text-[#F5B800] focus:border-[#F5B800] focus:outline-none"
-                        />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <input
-                          type="number"
-                          min="0"
-                          value={part.stock}
-                          onChange={(e) =>
-                            updateLocalField(
-                              part.slug,
-                              "stock",
-                              Number(e.target.value),
-                            )
-                          }
-                          className="w-20 rounded border border-zinc-700 bg-[#0F1115] px-2.5 py-1.5 text-sm text-white focus:border-[#F5B800] focus:outline-none"
-                        />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <select
-                          value={part.availability}
-                          onChange={(e) =>
-                            updateLocalField(
-                              part.slug,
-                              "availability",
-                              e.target.value as PartItem["availability"],
-                            )
-                          }
-                          className="rounded border border-zinc-700 bg-[#0F1115] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-[#F5B800] focus:outline-none"
-                        >
-                          {AVAILABILITY_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleSaveRow(part)}
-                            disabled={busySlug === part.slug}
-                            title="Guardar cambios"
-                            className="inline-flex items-center gap-1 rounded bg-[#F5B800] px-3 py-1.5 text-xs font-black text-black transition hover:bg-[#ffca28] disabled:opacity-50"
-                          >
-                            <Save className="h-3.5 w-3.5" />
-                            <span>Guardar</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteRow(part)}
-                            disabled={busySlug === part.slug}
-                            title="Eliminar repuesto"
-                            className="rounded border border-zinc-700 p-1.5 text-zinc-400 transition hover:border-red-500/60 hover:text-red-400"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                 )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                <span>{message.text}</span>
+              </div>
+            )}
+
+            {showNewForm && (
+              <form
+                onSubmit={handleCreatePart}
+                className="mt-6 rounded-2xl border border-[#F5B800]/40 bg-[#181B20] p-6"
+              >
+                <h2 className="text-base font-extrabold text-white">
+                  Agregar nuevo repuesto
+                </h2>
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      SKU *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newSku}
+                      onChange={(e) => setNewSku(e.target.value)}
+                      placeholder="BER-GEN-05"
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Nombre del repuesto *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="Filtro de combustible separador de agua"
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Marca
+                    </label>
+                    <select
+                      value={newBrand}
+                      onChange={(e) =>
+                        setNewBrand(e.target.value as PartItem["brand"])
+                      }
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    >
+                      {BRANDS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Categoría
+                    </label>
+                    <select
+                      value={newCategory}
+                      onChange={(e) =>
+                        setNewCategory(e.target.value as PartItem["category"])
+                      }
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Precio (USD)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value)}
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Stock
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newStock}
+                      onChange={(e) => setNewStock(e.target.value)}
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Disponibilidad
+                    </label>
+                    <select
+                      value={newAvailability}
+                      onChange={(e) =>
+                        setNewAvailability(
+                          e.target.value as PartItem["availability"],
+                        )
+                      }
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    >
+                      {AVAILABILITY_OPTIONS.map((a) => (
+                        <option key={a} value={a}>
+                          {a}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      Descripción corta
+                    </label>
+                    <input
+                      type="text"
+                      value={newShortDesc}
+                      onChange={(e) => setNewShortDesc(e.target.value)}
+                      placeholder="Resumen técnico breve..."
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-bold text-zinc-400">
+                      URL de imagen (opcional)
+                    </label>
+                    <input
+                      type="url"
+                      value={newImageUrl}
+                      onChange={(e) => setNewImageUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full rounded-md border border-zinc-700 bg-[#0F1115] px-3 py-2 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewForm(false)}
+                    className="rounded-md border border-zinc-700 px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-zinc-800"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busySlug === "new"}
+                    className="rounded-md bg-[#F5B800] px-5 py-2 text-xs font-black text-black hover:bg-[#ffca28]"
+                  >
+                    {busySlug === "new"
+                      ? "Guardando..."
+                      : "Guardar en Supabase"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="mt-8 overflow-hidden rounded-2xl border border-zinc-800 bg-[#181B20]">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-zinc-800 bg-[#14171D] text-xs font-bold tracking-wider text-zinc-400 uppercase">
+                    <tr>
+                      <th className="px-4 py-3.5">SKU / Repuesto</th>
+                      <th className="px-4 py-3.5">Marca</th>
+                      <th className="px-4 py-3.5">Precio (USD)</th>
+                      <th className="px-4 py-3.5">Stock</th>
+                      <th className="px-4 py-3.5">Estado</th>
+                      <th className="px-4 py-3.5 text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800">
+                    {loading ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="px-4 py-10 text-center text-zinc-400"
+                        >
+                          Cargando inventario desde Supabase...
+                        </td>
+                      </tr>
+                    ) : parts.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="px-4 py-10 text-center text-zinc-400"
+                        >
+                          Tu tabla en Supabase está vacía. Haz clic en{" "}
+                          <strong className="text-[#F5B800]">
+                            “Cargar 4 repuestos iniciales”
+                          </strong>{" "}
+                          arriba para poblarla al instante.
+                        </td>
+                      </tr>
+                    ) : (
+                      parts.map((part) => (
+                        <tr key={part.slug} className="hover:bg-[#1E222A]/60">
+                          <td className="px-4 py-3.5">
+                            <span className="block font-mono text-xs text-[#F5B800]">
+                              {part.sku}
+                            </span>
+                            <span className="font-bold text-white">
+                              {part.name}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-zinc-300">
+                            {part.brand}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={part.priceUsd}
+                              onChange={(e) =>
+                                updateLocalField(
+                                  part.slug,
+                                  "priceUsd",
+                                  Number(e.target.value),
+                                )
+                              }
+                              className="w-28 rounded border border-zinc-700 bg-[#0F1115] px-2.5 py-1.5 text-sm font-bold text-[#F5B800] focus:border-[#F5B800] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <input
+                              type="number"
+                              min="0"
+                              value={part.stock}
+                              onChange={(e) =>
+                                updateLocalField(
+                                  part.slug,
+                                  "stock",
+                                  Number(e.target.value),
+                                )
+                              }
+                              className="w-20 rounded border border-zinc-700 bg-[#0F1115] px-2.5 py-1.5 text-sm text-white focus:border-[#F5B800] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <select
+                              value={part.availability}
+                              onChange={(e) =>
+                                updateLocalField(
+                                  part.slug,
+                                  "availability",
+                                  e.target.value as PartItem["availability"],
+                                )
+                              }
+                              className="rounded border border-zinc-700 bg-[#0F1115] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-[#F5B800] focus:outline-none"
+                            >
+                              {AVAILABILITY_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleSaveRow(part)}
+                                disabled={busySlug === part.slug}
+                                title="Guardar cambios"
+                                className="inline-flex items-center gap-1 rounded bg-[#F5B800] px-3 py-1.5 text-xs font-black text-black transition hover:bg-[#ffca28] disabled:opacity-50"
+                              >
+                                <Save className="h-3.5 w-3.5" />
+                                <span>Guardar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteRow(part)}
+                                disabled={busySlug === part.slug}
+                                title="Eliminar repuesto"
+                                className="rounded border border-zinc-700 p-1.5 text-zinc-400 transition hover:border-red-500/60 hover:text-red-400"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
