@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   ClipboardList,
   Wrench,
+  Package,
   ArrowRight,
   ExternalLink,
   Database,
@@ -55,13 +56,14 @@ export default async function AdminHomePage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-300">
             Gestiona las solicitudes de inspección técnica, el catálogo de
-            maquinaria y los accesos operativos desde un solo lugar.
+            maquinaria y el inventario de repuestos desde un solo lugar.
           </p>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {/* Solicitudes */}
           <Link
             href="/admin/solicitudes"
             className="group flex flex-col justify-between rounded-2xl border border-zinc-800 bg-[#181B20] p-6 transition hover:border-[#F5B800]"
@@ -97,6 +99,7 @@ export default async function AdminHomePage() {
             </div>
           </Link>
 
+          {/* Maquinaria */}
           <Link
             href="/admin/maquinaria"
             className="group flex flex-col justify-between rounded-2xl border border-zinc-800 bg-[#181B20] p-6 transition hover:border-[#F5B800]"
@@ -125,6 +128,36 @@ export default async function AdminHomePage() {
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
             </div>
           </Link>
+
+          {/* Repuestos */}
+          <Link
+            href="/admin/repuestos"
+            className="group flex flex-col justify-between rounded-2xl border border-zinc-800 bg-[#181B20] p-6 transition hover:border-[#F5B800]"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#F5B800]/15 text-[#F5B800]">
+                  <Package className="h-5 w-5" />
+                </span>
+                <span className="rounded bg-zinc-800 px-2.5 py-1 text-xs font-bold text-zinc-300">
+                  Stock
+                </span>
+              </div>
+
+              <h2 className="mt-5 text-xl font-black text-white group-hover:text-[#F5B800]">
+                Repuestos y Suministros
+              </h2>
+              <p className="mt-2 text-sm text-zinc-400">
+                Administra piezas, filtros, sellos hidráulicos y repuestos
+                disponibles para publicación y cotización rápida.
+              </p>
+            </div>
+
+            <div className="mt-6 inline-flex items-center gap-1.5 text-xs font-black text-[#F5B800]">
+              <span>Gestionar repuestos</span>
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </div>
+          </Link>
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-[#14171D] p-5 text-xs">
@@ -140,6 +173,13 @@ export default async function AdminHomePage() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-[#181B20] px-3.5 py-2 font-bold text-zinc-200 transition hover:border-[#F5B800] hover:text-[#F5B800]"
             >
               <span>Ver /maquinaria</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/repuestos"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-[#181B20] px-3.5 py-2 font-bold text-zinc-200 transition hover:border-[#F5B800] hover:text-[#F5B800]"
+            >
+              <span>Ver /repuestos</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </Link>
             <Link
