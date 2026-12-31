@@ -43,10 +43,12 @@ export async function POST(request: Request) {
     }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
+    const requestId = crypto.randomUUID();
 
-    const { data: inserted, error: dbError } = await supabase
+    const { error: dbError } = await supabase
       .from("inspection_requests")
       .insert({
+        id: requestId,
         full_name: fullName,
         company: company || null,
         phone,
@@ -55,11 +57,10 @@ export async function POST(request: Request) {
         equipment_type: equipmentType,
         preferred_date: preferredDate || null,
         details,
-      })
-      .select("id, created_at")
-      .single();
+      });
 
     if (dbError) {
+      console.error("Error insertando en Supabase:", dbError);
       return NextResponse.json(
         { error: "No se pudo registrar la solicitud en Supabase." },
         { status: 500 },
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
           reply_to: email || undefined,
           subject: `Nueva Inspección Técnica: ${equipmentType} — ${fullName}`,
           text: [
-            `Solicitud ID: ${inserted.id}`,
+            `Solicitud ID: ${requestId}`,
             `Cliente: ${fullName}`,
             `Empresa: ${company || "No indicada"}`,
             `Teléfono: ${phone}`,
@@ -98,10 +99,14 @@ export async function POST(request: Request) {
       });
 
       if (!emailResponse.ok) {
+        console.error(
+          "Error enviando correo en Resend:",
+          await emailResponse.text(),
+        );
         return NextResponse.json(
           {
             ok: true,
-            id: inserted.id,
+            id: requestId,
             warning:
               "La solicitud quedó guardada en Supabase, pero falló el envío de correo en Resend.",
           },
@@ -111,10 +116,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { ok: true, id: inserted.id, message: "Solicitud registrada." },
+      { ok: true, id: requestId, message: "Solicitud registrada." },
       { status: 201 },
     );
-  } catch {
+  } catch (err) {
+    console.error("Error inesperado en /api/contacto:", err);
     return NextResponse.json(
       { error: "Error inesperado al procesar la solicitud." },
       { status: 500 },
