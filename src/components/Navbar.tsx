@@ -34,6 +34,9 @@ export function Navbar() {
           <Link href="/servicios" className="transition hover:text-[#F5B800]">
             Servicios
           </Link>
+          <Link href="/maquinaria" className="transition hover:text-[#F5B800]">
+            Maquinaria
+          </Link>
           <Link href="/repuestos" className="transition hover:text-[#F5B800]">
             Repuestos
           </Link>
@@ -60,6 +63,9 @@ export function Navbar() {
         </Link>
         <Link href="/servicios" className="hover:text-[#F5B800]">
           Servicios
+        </Link>
+        <Link href="/maquinaria" className="hover:text-[#F5B800]">
+          Maquinaria
         </Link>
         <Link href="/repuestos" className="hover:text-[#F5B800]">
           Repuestos

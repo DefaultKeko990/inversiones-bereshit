@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import { MEDIA_ASSETS } from "@/lib/media";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { FeaturedMachinery } from "@/components/FeaturedMachinery";
+
+export const dynamic = "force-dynamic";
 
 const SPECIALTIES = [
   {
@@ -185,6 +188,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Maquinaria destacada en vivo desde Supabase */}
+      <FeaturedMachinery />
 
       {/* Servicios y especialidades */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
