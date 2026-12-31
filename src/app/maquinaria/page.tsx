@@ -57,18 +57,23 @@ export default async function MaquinariaPage() {
         {items.length === 0 ? (
           <div className="rounded-2xl border border-zinc-800 bg-[#181B20] p-10 text-center">
             <h2 className="text-lg font-bold text-white">
-              Aún no hay equipos publicados en el catálogo
+              Estamos actualizando nuestro catálogo de maquinaria
             </h2>
-            <p className="mt-2 text-sm text-zinc-400">
-              Ingresa a{" "}
-              <Link
-                href="/admin/maquinaria"
-                className="font-bold text-[#F5B800] underline"
-              >
-                /admin/maquinaria
-              </Link>{" "}
-              para cargar tus generadores, grúas o montacargas.
+            <p className="mx-auto mt-2 max-w-xl text-sm text-zinc-400">
+              En este momento estamos cargando nuevos generadores eléctricos,
+              grúas y montacargas disponibles. Si necesitas un equipo o
+              capacidad específica, contáctanos y te enviamos disponibilidad y
+              cotización directa.
             </p>
+            <div className="mt-6">
+              <Link
+                href="/contacto"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#F5B800] px-5 py-2.5 text-sm font-black text-black transition hover:bg-[#ffca28]"
+              >
+                <span>Solicitar cotización</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
